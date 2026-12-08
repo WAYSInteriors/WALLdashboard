@@ -155,6 +155,24 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
   .proj-row, .proj-col-headers { grid-template-columns: 1fr 130px; }
   .proj-support, .proj-builder, .proj-notes { display: none; }
 }
+.kudos-btn { background: var(--gold); border: 1px solid var(--gold); color: white; padding: 6px 14px; border-radius: var(--radius); font-family: 'Jost', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; margin-right: 8px; transition: all 0.15s; }
+.kudos-btn:hover { background: var(--gold-light); }
+.kudos-overlay { position: fixed; inset: 0; background: rgba(40,36,32,0.55); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+.kudos-overlay.open { display: flex; }
+.kudos-modal { background: var(--warm-white); border-radius: 10px; max-width: 480px; width: 100%; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto; }
+.kudos-modal h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; color: var(--charcoal); margin-bottom: 4px; }
+.kudos-modal .sub { color: var(--stone); font-size: 0.85rem; margin-bottom: 18px; }
+.kudos-modal label { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--charcoal2); margin: 14px 0 6px; }
+.kudos-modal input, .kudos-modal textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--linen2); border-radius: 6px; font-family: 'Jost', sans-serif; font-size: 0.95rem; background: white; color: var(--charcoal); }
+.kudos-modal textarea { min-height: 110px; resize: vertical; }
+.kudos-modal input:focus, .kudos-modal textarea:focus { outline: none; border-color: var(--gold); }
+.kudos-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.kudos-actions button { padding: 10px 20px; border-radius: 6px; font-family: 'Jost', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; border: 1px solid var(--linen2); background: transparent; color: var(--stone); }
+.kudos-actions button.primary { background: var(--gold); border-color: var(--gold); color: white; }
+.kudos-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.kudos-thanks { text-align: center; padding: 20px 0; }
+.kudos-thanks .big { font-size: 2.4rem; }
+.kudos-err { color: #b3402f; font-size: 0.82rem; margin-top: 10px; display: none; }
 </style>
 </head>
 <body>
@@ -164,6 +182,7 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
   <div class="header-right">
     <div class="meeting-date">WALL Meeting</div>
     <div class="woty-pill" id="woty-header">WAYS</div>
+    <button class="kudos-btn" onclick="openKudos()">Kudos 💛</button>
     <button class="sync-btn" id="sync-btn" onclick="loadAll()">↻ Refresh</button>
   </div>
 </header>
@@ -368,7 +387,60 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 
 </div><!-- /main -->
 
+<div class="kudos-overlay" id="kudos-overlay" onclick="if(event.target===this)closeKudos()">
+  <div class="kudos-modal" role="dialog" aria-modal="true">
+    <div id="kudos-form">
+      <h2>Send some Kudos 💛</h2>
+      <div class="sub">Celebrate a teammate. Your name is optional.</div>
+      <label for="k-for">Who's the kudos for?</label>
+      <input id="k-for" maxlength="200" autocomplete="off">
+      <label for="k-msg">What do you want them to know or share?</label>
+      <textarea id="k-msg" maxlength="2000"></textarea>
+      <label for="k-from">Your name</label>
+      <input id="k-from" maxlength="200" placeholder="Leave blank to stay anonymous" autocomplete="off">
+      <div class="kudos-err" id="k-err"></div>
+      <div class="kudos-actions">
+        <button onclick="closeKudos()">Cancel</button>
+        <button class="primary" id="k-submit" onclick="submitKudos()">Submit</button>
+      </div>
+    </div>
+    <div id="kudos-thanks" class="kudos-thanks" style="display:none">
+      <div class="big">💛</div>
+      <h2>Thank you!</h2>
+      <div class="sub">Your kudos has been sent.</div>
+      <div class="kudos-actions"><button class="primary" onclick="closeKudos()">Close</button></div>
+    </div>
+  </div>
+</div>
 <script>
+function openKudos() {
+  ['k-for','k-msg','k-from'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('k-err').style.display = 'none';
+  document.getElementById('kudos-form').style.display = '';
+  document.getElementById('kudos-thanks').style.display = 'none';
+  document.getElementById('k-submit').disabled = false;
+  document.getElementById('kudos-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('k-for').focus(), 50);
+}
+function closeKudos() { document.getElementById('kudos-overlay').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeKudos(); });
+async function submitKudos() {
+  const forWhom = document.getElementById('k-for').value.trim();
+  const message = document.getElementById('k-msg').value.trim();
+  const fromName = document.getElementById('k-from').value.trim();
+  const err = document.getElementById('k-err');
+  if (!forWhom || !message) { err.textContent = 'Please fill in who it’s for and your message.'; err.style.display = 'block'; return; }
+  const btn = document.getElementById('k-submit');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ forWhom, message, fromName }) });
+    document.getElementById('kudos-form').style.display = 'none';
+    document.getElementById('kudos-thanks').style.display = '';
+  } catch (e) {
+    err.textContent = 'Something went wrong. Please try again.'; err.style.display = 'block'; btn.disabled = false;
+  }
+  btn.textContent = 'Submit';
+}
 // ── CONFIG ──
 const API = 'https://script.google.com/macros/s/AKfycbyYUHAdyytppMvIPKueJznMYHThaHLEQqNYdzouNYL3a2lcw-3dca_Rzmmz-kPZ5d-8pA/exec';
 const COLORS = { breanna:'#B89A6A', holly:'#8A9E8C', jami:'#B8836A', jozlyn:'#8A8A9E', maddy:'#9E8A8A', mckenzie:'#7A9E9A' };

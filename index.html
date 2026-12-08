@@ -173,6 +173,16 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 .kudos-thanks { text-align: center; padding: 20px 0; }
 .kudos-thanks .big { font-size: 2.4rem; }
 .kudos-err { color: #b3402f; font-size: 0.82rem; margin-top: 10px; display: none; }
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.kudos-wall { display: none; background: var(--gold-pale); border-bottom: 1px solid var(--linen2); padding: 18px 24px; }
+.kudos-wall-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.kudos-wall-head h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; color: var(--charcoal); font-weight: 600; }
+.kudos-wall-head span { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--stone); }
+.kudos-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.kudos-card { background: var(--warm-white); border: 1px solid var(--linen2); border-left: 3px solid var(--gold); border-radius: 8px; padding: 14px 16px; }
+.kudos-card .to { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 600; color: var(--charcoal); margin-bottom: 4px; }
+.kudos-card .msg { font-size: 0.9rem; color: var(--charcoal2); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.kudos-card .from { margin-top: 8px; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--stone); }
 </style>
 </head>
 <body>
@@ -186,6 +196,11 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
     <button class="sync-btn" id="sync-btn" onclick="loadAll()">↻ Refresh</button>
   </div>
 </header>
+
+<div class="kudos-wall" id="kudos-wall">
+  <div class="kudos-wall-head"><h3>Kudos Wall 💛</h3><span>This week's shout-outs</span></div>
+  <div class="kudos-cards" id="kudos-cards"></div>
+</div>
 
 <div class="tab-bar">
   <div class="tab active" onclick="switchTab('agenda',this)">Agenda</div>
@@ -398,6 +413,7 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
       <textarea id="k-msg" maxlength="2000"></textarea>
       <label for="k-from">Your name</label>
       <input id="k-from" maxlength="200" placeholder="Leave blank to stay anonymous" autocomplete="off">
+      <div class="hp-field" aria-hidden="true"><label for="k-web">Website</label><input id="k-web" tabindex="-1" autocomplete="off"></div>
       <div class="kudos-err" id="k-err"></div>
       <div class="kudos-actions">
         <button onclick="closeKudos()">Cancel</button>
@@ -419,6 +435,8 @@ function openKudos() {
   document.getElementById('kudos-form').style.display = '';
   document.getElementById('kudos-thanks').style.display = 'none';
   document.getElementById('k-submit').disabled = false;
+  document.getElementById('k-web').value = '';
+  window._kudosOpenedAt = Date.now();
   document.getElementById('kudos-overlay').classList.add('open');
   setTimeout(() => document.getElementById('k-for').focus(), 50);
 }
@@ -430,10 +448,15 @@ async function submitKudos() {
   const fromName = document.getElementById('k-from').value.trim();
   const err = document.getElementById('k-err');
   if (!forWhom || !message) { err.textContent = 'Please fill in who it’s for and your message.'; err.style.display = 'block'; return; }
+  let last = 0;
+  try { last = Number(localStorage.getItem('kudosLast') || 0); } catch (e) {}
+  if (Date.now() - last < 30000) { err.textContent = 'Please wait a few seconds before sending another.'; err.style.display = 'block'; return; }
   const btn = document.getElementById('k-submit');
   btn.disabled = true; btn.textContent = 'Sending…';
   try {
-    await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ forWhom, message, fromName }) });
+    await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ forWhom, message, fromName, website: document.getElementById('k-web').value, elapsed: Date.now() - (window._kudosOpenedAt || Date.now()) }) });
+    try { localStorage.setItem('kudosLast', String(Date.now())); } catch (e) {}
+    setTimeout(loadKudosWall, 2500);
     document.getElementById('kudos-form').style.display = 'none';
     document.getElementById('kudos-thanks').style.display = '';
   } catch (e) {
@@ -490,13 +513,49 @@ async function loadAll() {
     loadOperationsTab(),
     loadInquiries(),
     loadProjectWrap(),
-    loadCloseOut()
+    loadCloseOut(),
+    loadKudosWall()
   ]);
   const now = new Date();
   document.getElementById('sync-label').textContent =
     'Last synced ' + now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
   btn.textContent = '↻ Refresh';
   btn.disabled = false;
+}
+
+// ── KUDOS WALL ──
+// Shows kudos submitted since the most recent Monday 4:30 PM (Central time).
+function chicagoWall(d) {
+  return new Date(d.toLocaleString('en-US', { timeZone: 'America/Chicago' }));
+}
+function kudosCutoff() {
+  const now = chicagoWall(new Date());
+  const cut = new Date(now);
+  cut.setDate(cut.getDate() - ((cut.getDay() + 6) % 7)); // back to this week's Monday
+  cut.setHours(16, 30, 0, 0);
+  if (cut > now) cut.setDate(cut.getDate() - 7);
+  return cut;
+}
+async function loadKudosWall() {
+  const wall = document.getElementById('kudos-wall');
+  try {
+    const rows = await fetchSheet('Kudos');
+    const cutoff = kudosCutoff();
+    const recent = rows.filter(r => {
+      const t = new Date(r['Timestamp']);
+      return !isNaN(t) && chicagoWall(t) >= cutoff && r['For'] && r['Message'];
+    }).sort((a, b) => new Date(b['Timestamp']) - new Date(a['Timestamp']));
+    if (!recent.length) { wall.style.display = 'none'; return; }
+    document.getElementById('kudos-cards').innerHTML = recent.map(r => `
+      <div class="kudos-card">
+        <div class="to">To ${esc(r['For'])}</div>
+        <div class="msg">${esc(r['Message'])}</div>
+        <div class="from">— ${esc(r['From'] || 'Anonymous')}</div>
+      </div>`).join('');
+    wall.style.display = 'block';
+  } catch (e) {
+    wall.style.display = 'none';
+  }
 }
 
 // ── AGENDA ──

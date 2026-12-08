@@ -165,6 +165,8 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 .kudos-modal label { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--charcoal2); margin: 14px 0 6px; }
 .kudos-modal input, .kudos-modal textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--linen2); border-radius: 6px; font-family: 'Jost', sans-serif; font-size: 0.95rem; background: white; color: var(--charcoal); }
 .kudos-modal textarea { min-height: 110px; resize: vertical; }
+.kudos-modal select { width: 100%; padding: 10px 12px; border: 1px solid var(--linen2); border-radius: 6px; font-family: 'Jost', sans-serif; font-size: 0.95rem; background: white; color: var(--charcoal); }
+.kudos-modal select:focus { outline: none; border-color: var(--gold); }
 .kudos-modal input:focus, .kudos-modal textarea:focus { outline: none; border-color: var(--gold); }
 .kudos-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
 .kudos-actions button { padding: 10px 20px; border-radius: 6px; font-family: 'Jost', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; border: 1px solid var(--linen2); background: transparent; color: var(--stone); }
@@ -417,7 +419,8 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
       <h2>Send some Kudos 💛</h2>
       <div class="sub">Celebrate a teammate. Your name is optional.</div>
       <label for="k-for">Who's the kudos for?</label>
-      <input id="k-for" maxlength="200" autocomplete="off">
+      <select id="k-for-sel" onchange="document.getElementById('k-for').value=this.value"><option value="">Choose a teammate…</option></select>
+      <input id="k-for" maxlength="200" autocomplete="off" placeholder="Type a name" style="display:none">
       <label for="k-msg">What do you want them to know or share?</label>
       <textarea id="k-msg" maxlength="2000"></textarea>
       <label for="k-from">Your name</label>
@@ -439,7 +442,8 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 </div>
 <script>
 function openKudos() {
-  ['k-for','k-msg','k-from'].forEach(id => document.getElementById(id).value = '');
+  ['k-for','k-msg','k-from','k-for-sel'].forEach(id => document.getElementById(id).value = '');
+  if (!window._teamLoaded) loadKudosTeam();
   document.getElementById('k-err').style.display = 'none';
   document.getElementById('kudos-form').style.display = '';
   document.getElementById('kudos-thanks').style.display = 'none';
@@ -447,12 +451,13 @@ function openKudos() {
   document.getElementById('k-web').value = '';
   window._kudosOpenedAt = Date.now();
   document.getElementById('kudos-overlay').classList.add('open');
-  setTimeout(() => document.getElementById('k-for').focus(), 50);
+  setTimeout(() => { const s = document.getElementById('k-for-sel'); (s.style.display === 'none' ? document.getElementById('k-for') : s).focus(); }, 50);
 }
 function closeKudos() { document.getElementById('kudos-overlay').classList.remove('open'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeKudos(); });
 async function submitKudos() {
-  const forWhom = document.getElementById('k-for').value.trim();
+  const sel = document.getElementById('k-for-sel');
+  const forWhom = (sel.style.display === 'none' ? document.getElementById('k-for').value : sel.value).trim();
   const message = document.getElementById('k-msg').value.trim();
   const fromName = document.getElementById('k-from').value.trim();
   const err = document.getElementById('k-err');
@@ -523,7 +528,8 @@ async function loadAll() {
     loadInquiries(),
     loadProjectWrap(),
     loadCloseOut(),
-    loadKudosWall()
+    loadKudosWall(),
+    loadKudosTeam()
   ]);
   const now = new Date();
   document.getElementById('sync-label').textContent =
@@ -544,6 +550,25 @@ function kudosCutoff() {
   cut.setHours(16, 30, 0, 0);
   if (cut > now) cut.setDate(cut.getDate() - 7);
   return cut;
+}
+// Fills the "who's it for" dropdown from the Team tab (names only, no emails).
+// If the list can't load, falls back to a plain text box.
+async function loadKudosTeam() {
+  const sel = document.getElementById('k-for-sel');
+  const txt = document.getElementById('k-for');
+  try {
+    const res = await fetch(API + '?team=1');
+    const data = await res.json();
+    const names = (data.names || []).filter(Boolean);
+    if (!names.length) throw new Error('no names');
+    sel.innerHTML = '<option value="">Choose a teammate…</option>' +
+      names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('') +
+      '<option value="The whole team">The whole team</option>';
+    sel.style.display = ''; txt.style.display = 'none';
+    window._teamLoaded = true;
+  } catch (e) {
+    sel.style.display = 'none'; txt.style.display = '';
+  }
 }
 function toggleKudosWall() {
   const w = document.getElementById('kudos-wall');

@@ -174,11 +174,17 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 .kudos-thanks .big { font-size: 2.4rem; }
 .kudos-err { color: #b3402f; font-size: 0.82rem; margin-top: 10px; display: none; }
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.kudos-wall { display: none; background: var(--gold-pale); border-bottom: 1px solid var(--linen2); padding: 18px 24px; }
-.kudos-wall-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.kudos-wall-head h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; color: var(--charcoal); font-weight: 600; }
-.kudos-wall-head span { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--stone); }
-.kudos-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.kudos-wall { display: none; background: var(--gold-pale); border-bottom: 1px solid var(--linen2); padding: 0 24px; }
+.kudos-wall-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; cursor: pointer; user-select: none; }
+.kudos-wall-head h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; color: var(--charcoal); font-weight: 600; }
+.kudos-wall-head h3 .cnt { font-family: 'Jost', sans-serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; background: var(--gold); color: white; border-radius: 10px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
+.kudos-wall-head .tog { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--stone); }
+.kudos-cards { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 4px 0 18px; align-items: start; }
+.kudos-wall.open .kudos-cards { display: grid; }
+.kudos-card { cursor: pointer; }
+.kudos-card .msg { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kudos-card.expanded .msg { display: block; overflow: visible; }
+.kudos-card .more { margin-top: 6px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
 .kudos-card { background: var(--warm-white); border: 1px solid var(--linen2); border-left: 3px solid var(--gold); border-radius: 8px; padding: 14px 16px; }
 .kudos-card .to { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 600; color: var(--charcoal); margin-bottom: 4px; }
 .kudos-card .msg { font-size: 0.9rem; color: var(--charcoal2); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
@@ -198,7 +204,10 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 </header>
 
 <div class="kudos-wall" id="kudos-wall">
-  <div class="kudos-wall-head"><h3>Kudos Wall 💛</h3><span>This week's shout-outs</span></div>
+  <div class="kudos-wall-head" onclick="toggleKudosWall()">
+    <h3>Kudos Wall 💛<span class="cnt" id="kudos-cnt">0</span></h3>
+    <span class="tog" id="kudos-tog">Show ▾</span>
+  </div>
   <div class="kudos-cards" id="kudos-cards"></div>
 </div>
 
@@ -536,6 +545,11 @@ function kudosCutoff() {
   if (cut > now) cut.setDate(cut.getDate() - 7);
   return cut;
 }
+function toggleKudosWall() {
+  const w = document.getElementById('kudos-wall');
+  w.classList.toggle('open');
+  document.getElementById('kudos-tog').textContent = w.classList.contains('open') ? 'Hide ▴' : 'Show ▾';
+}
 async function loadKudosWall() {
   const wall = document.getElementById('kudos-wall');
   try {
@@ -547,11 +561,13 @@ async function loadKudosWall() {
     }).sort((a, b) => new Date(b['Timestamp']) - new Date(a['Timestamp']));
     if (!recent.length) { wall.style.display = 'none'; return; }
     document.getElementById('kudos-cards').innerHTML = recent.map(r => `
-      <div class="kudos-card">
+      <div class="kudos-card" onclick="this.classList.toggle('expanded'); const m=this.querySelector('.more'); if(m) m.textContent = this.classList.contains('expanded') ? 'Tap to close' : 'Tap to read';">
         <div class="to">To ${esc(r['For'])}</div>
         <div class="msg">${esc(r['Message'])}</div>
+        ${r['Message'].length > 90 ? '<div class="more">Tap to read</div>' : ''}
         <div class="from">— ${esc(r['From'] || 'Anonymous')}</div>
       </div>`).join('');
+    document.getElementById('kudos-cnt').textContent = recent.length;
     wall.style.display = 'block';
   } catch (e) {
     wall.style.display = 'none';

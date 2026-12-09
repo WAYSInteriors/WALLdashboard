@@ -434,12 +434,22 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
       <h2>Time Off Request 🌴</h2>
       <label for="t-name">Your name</label>
       <select id="t-name"><option value="">Choose your name…</option></select>
+      <label for="t-len">What do you need?</label>
+      <select id="t-len" onchange="updateTimeOffFields()">
+        <option value="Full day(s)">Full day(s) off</option>
+        <option value="Half day">Half day off</option>
+        <option value="Leave early">Leave early (appointment, errand)</option>
+        <option value="Arrive late">Arrive late (appointment, errand)</option>
+        <option value="Step out">Step out for a bit and come back</option>
+      </select>
       <div class="form-row2">
-        <div><label for="t-start">First day off</label><input type="date" id="t-start"></div>
-        <div><label for="t-end">Last day off</label><input type="date" id="t-end"></div>
+        <div><label for="t-start" id="t-start-lbl">First day off</label><input type="date" id="t-start"></div>
+        <div id="t-end-wrap"><label for="t-end">Last day off</label><input type="date" id="t-end"></div>
       </div>
-      <label for="t-len">Type</label>
-      <select id="t-len"><option>Full day(s)</option><option>Half day</option></select>
+      <div class="form-row2" id="t-time-row" style="display:none">
+        <div><label for="t-from" id="t-from-lbl">Time</label><input type="time" id="t-from"></div>
+        <div id="t-to-wrap"><label for="t-to">Back by</label><input type="time" id="t-to"></div>
+      </div>
       <label for="t-note">Notes (optional)</label>
       <div style="font-size:0.8rem;color:var(--stone);font-style:italic;margin:-2px 0 8px;">If available, PTO will be used for time off.</div>
       <textarea id="t-note" maxlength="1000" style="min-height:70px"></textarea>
@@ -664,7 +674,23 @@ function openForm(kind, fields) {
   document.getElementById(kind + '-overlay').classList.add('open');
 }
 function closeForm(kind) { document.getElementById(kind + '-overlay').classList.remove('open'); }
-function openTimeOff() { openForm('timeoff', ['t-name','t-start','t-end','t-note','t-web']); document.getElementById('t-len').selectedIndex = 0; }
+function openTimeOff() {
+  openForm('timeoff', ['t-name','t-start','t-end','t-from','t-to','t-note','t-web']);
+  document.getElementById('t-len').selectedIndex = 0;
+  updateTimeOffFields();
+}
+// Shows only the fields that make sense for the chosen type
+function updateTimeOffFields() {
+  const t = document.getElementById('t-len').value;
+  const full = t === 'Full day(s)';
+  const timed = t === 'Leave early' || t === 'Arrive late' || t === 'Step out';
+  document.getElementById('t-end-wrap').style.display = full ? '' : 'none';
+  document.getElementById('t-start-lbl').textContent = full ? 'First day off' : 'Date';
+  document.getElementById('t-time-row').style.display = timed ? '' : 'none';
+  document.getElementById('t-to-wrap').style.display = t === 'Step out' ? '' : 'none';
+  document.getElementById('t-from-lbl').textContent =
+    t === 'Leave early' ? 'Leaving at' : t === 'Arrive late' ? 'Arriving at' : 'Out from';
+}
 function openRequest() { openForm('request', ['r-type','r-desc','r-name','r-web']); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeForm('timeoff'); closeForm('request'); } });
 
@@ -689,13 +715,19 @@ async function sendForm(kind, payload, btnId, errId) {
 function submitTimeOff() {
   const err = document.getElementById('t-err');
   const name = document.getElementById('t-name').value.trim();
+  const length = document.getElementById('t-len').value;
+  const full = length === 'Full day(s)';
+  const timed = length === 'Leave early' || length === 'Arrive late' || length === 'Step out';
   const start = document.getElementById('t-start').value;
-  const end = document.getElementById('t-end').value;
-  if (!name || !start || !end) { err.textContent = 'Please choose your name and both dates.'; err.style.display = 'block'; return; }
+  const end = full ? document.getElementById('t-end').value : start;
+  const timeFrom = timed ? document.getElementById('t-from').value : '';
+  const timeTo = length === 'Step out' ? document.getElementById('t-to').value : '';
+  if (!name || !start || !end) { err.textContent = full ? 'Please choose your name and both dates.' : 'Please choose your name and the date.'; err.style.display = 'block'; return; }
   if (end < start) { err.textContent = 'The last day can’t be before the first day.'; err.style.display = 'block'; return; }
+  if (timed && !timeFrom) { err.textContent = 'Please add the time.'; err.style.display = 'block'; return; }
+  if (length === 'Step out' && (!timeTo || timeTo <= timeFrom)) { err.textContent = 'Please add a “back by” time that is after the start time.'; err.style.display = 'block'; return; }
   sendForm('timeoff', {
-    name, start, end,
-    length: document.getElementById('t-len').value,
+    name, start, end, length, timeFrom, timeTo,
     note: document.getElementById('t-note').value.trim(),
     website: document.getElementById('t-web').value
   }, 't-submit', 't-err');

@@ -182,6 +182,21 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 .action-btn:hover { background: var(--gold); color: white; }
 .form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 480px) { .form-row2 { grid-template-columns: 1fr; } }
+.wc-table th.wc-grp { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; border-bottom: 2px solid var(--gold); }
+.wc-table th.wc-grp-close { border-bottom-color: var(--stone-light); }
+.wc-table .wc-div { border-left: 2px solid var(--linen2); }
+.wc-table td.client-name { min-width: 170px; }
+.wc-added { font-size: 0.68rem; color: var(--stone-light); font-weight: 400; margin-top: 2px; }
+.age-pill { display: inline-block; min-width: 34px; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
+.age-pill.ok { background: rgba(138,158,140,0.18); color: #5B7A5F; }
+.age-pill.warn { background: rgba(184,154,106,0.22); color: #8A6A2A; }
+.age-pill.late { background: rgba(180,100,90,0.15); color: #B4645A; }
+.phase-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.phase-badge.wrap { background: var(--gold-pale); color: #8A6A2A; }
+.phase-badge.close { background: rgba(138,129,120,0.15); color: var(--stone); }
+.wc-legend { display: flex; gap: 14px; font-size: 0.72rem; color: var(--stone); flex-wrap: wrap; }
+.age-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.age-dot.ok { background: #8A9E8C; } .age-dot.warn { background: #B89A6A; } .age-dot.late { background: #B4645A; }
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .kudos-wall { display: none; background: var(--gold-pale); border-bottom: 1px solid var(--linen2); padding: 0 24px; }
 .kudos-wall-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; cursor: pointer; user-select: none; }
@@ -223,8 +238,7 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 <div class="tab-bar">
   <div class="tab active" onclick="switchTab('agenda',this)">Agenda</div>
   <div class="tab" onclick="switchTab('operations',this)">Operations</div>
-  <div class="tab" onclick="switchTab('projectwrap',this)">Project Wrap 🎁</div>
-  <div class="tab" onclick="switchTab('closeout',this)">Close Out</div>
+  <div class="tab" onclick="switchTab('wrapclose',this)">Wrap &amp; Close Out</div>
   <div class="tab" onclick="switchTab('inquiries',this)">Open Inquiries</div>
   <div class="tab" onclick="switchTab('wall',this)">The Wall</div>
 </div>
@@ -358,19 +372,42 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
   </div>
 </div>
 
-<!-- PROJECT WRAP -->
-<div id="panel-projectwrap" class="panel">
-  <div id="projectwrap-load" class="loading-screen"><div class="spinner"></div><div class="loading-text">Loading…</div></div>
-  <div id="projectwrap-body" style="display:none">
+<!-- WRAP & CLOSE OUT -->
+<div id="panel-wrapclose" class="panel">
+  <div id="wrapclose-load" class="loading-screen"><div class="spinner"></div><div class="loading-text">Loading…</div></div>
+  <div id="wrapclose-body" style="display:none">
     <div class="card">
-      <div style="margin-bottom:16px;">
-        <div class="section-eyebrow">Project Wrap 🎁</div>
-        <div style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-style:italic;color:var(--charcoal);">Final Stage</div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div class="section-eyebrow">Wrap &amp; Close Out</div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-style:italic;color:var(--charcoal);">Final Stages</div>
+        </div>
+        <div class="wc-legend">
+          <span><i class="age-dot ok"></i>0–14 days</span>
+          <span><i class="age-dot warn"></i>15–30 days</span>
+          <span><i class="age-dot late"></i>31+ days</span>
+        </div>
       </div>
-      <table class="data-table">
-        <thead><tr><th>Client</th><th class="ctr">Gift</th><th class="ctr">Photos</th><th class="ctr">Edited</th><th class="ctr">Review</th></tr></thead>
-        <tbody id="photos-rows"></tbody>
-      </table>
+      <div style="overflow-x:auto;">
+        <table class="data-table wc-table">
+          <thead>
+            <tr>
+              <th rowspan="2">Project</th>
+              <th rowspan="2" class="ctr">Stage</th>
+              <th rowspan="2" class="ctr">Days<br>Open</th>
+              <th colspan="4" class="ctr wc-grp wc-grp-wrap">Wrap 🎁</th>
+              <th colspan="6" class="ctr wc-grp wc-grp-close">Close Out</th>
+              <th rowspan="2" class="ctr">Progress</th>
+            </tr>
+            <tr>
+              <th class="ctr wc-div">Gift</th><th class="ctr">Photos</th><th class="ctr">Edited</th><th class="ctr">Review</th>
+              <th class="ctr wc-div">Invoices<br>Closed</th><th class="ctr">Phy. Wall<br>Archive</th><th class="ctr">Scanned<br>into Houzz</th><th class="ctr">Close Out<br>Email</th><th class="ctr">Houzz<br>Archive</th><th class="ctr">Harvest<br>Archive</th>
+            </tr>
+          </thead>
+          <tbody id="wrapclose-rows"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px;font-size:0.72rem;color:var(--stone-light);font-style:italic;">Projects fall off this list when every step is checked or marked X.</div>
     </div>
   </div>
 </div>
@@ -390,40 +427,6 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
   </div>
 </div>
 
-<!-- CLOSE OUT -->
-<div id="panel-closeout" class="panel">
-  <div id="closeout-load" class="loading-screen"><div class="spinner"></div><div class="loading-text">Loading…</div></div>
-  <div id="closeout-body" style="display:none">
-    <div class="card">
-      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
-        <div>
-          <div class="section-eyebrow">Project Close Out</div>
-          <div style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-style:italic;color:var(--charcoal);">Internal Close Out</div>
-        </div>
-        <div style="font-size:0.72rem;color:var(--stone-light);font-style:italic;">Completed projects hide automatically when all boxes are checked</div>
-      </div>
-      <div style="overflow-x:auto;">
-        <table class="data-table" id="closeout-table">
-          <thead>
-            <tr>
-              <th>Project</th>
-              <th class="ctr">Date<br>Added</th>
-              <th class="ctr">Invoices<br>Closed</th>
-              <th class="ctr">Phy. Wall<br>Archive</th>
-              <th class="ctr">Scanned<br>into Houzz</th>
-              <th class="ctr">Close Out<br>Email</th>
-              <th class="ctr">Houzz<br>Archive</th>
-              <th class="ctr">Harvest<br>Archive</th>
-              <th class="ctr">Date<br>Closed</th>
-              <th class="ctr">Progress</th>
-            </tr>
-          </thead>
-          <tbody id="closeout-rows"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
 
 </div><!-- /main -->
 
@@ -615,8 +618,7 @@ async function loadAll() {
     loadWall(),
     loadOperationsTab(),
     loadInquiries(),
-    loadProjectWrap(),
-    loadCloseOut(),
+    loadWrapClose(),
     loadKudosWall(),
     loadKudosTeam()
   ]);
@@ -1138,89 +1140,71 @@ async function loadInquiries() {
   }
 }
 
-// ── PROJECT WRAP ──
-async function loadProjectWrap() {
-  try {
-    const rows = await fetchSheet('Photos');
-    const WRAP_COLS = ['Gift','Photos','Edited','Review'];
+// ── WRAP & CLOSE OUT ──
+const WRAP_COLS = ['Gift','Photos','Edited','Review'];
+const CLOSE_COLS = ['Invoices Closed','Phy. Wall Archive','Scanned into Houzz','Close Out Email','Houzz Archive','Harvest Archive'];
 
-    // Filter out rows where all boxes are TRUE or X (complete either way)
-    const active = rows.filter(r => {
-      if (!r['Client']) return false;
-      return WRAP_COLS.some(col => {
-        const v = String(r[col]||'').toLowerCase().trim();
-        return v !== 'true' && v !== 'x';
-      });
-    });
-
-    document.getElementById('photos-rows').innerHTML = active.length
-      ? active.map(r => `<tr>
-          <td class="client-name">${esc(r['Client']||'')}</td>
-          <td class="ctr">${cbHtml(r['Gift'])}</td>
-          <td class="ctr">${cbHtml(r['Photos'])}</td>
-          <td class="ctr">${cbHtml(r['Edited'])}</td>
-          <td class="ctr">${cbHtml(r['Review'])}</td>
-        </tr>`).join('')
-      : `<tr><td colspan="5" class="empty-row">All projects wrapped! 🎉</td></tr>`;
-    show('projectwrap-load', 'projectwrap-body');
-  } catch(e) {
-    showError('projectwrap-load', 'Could not load Project Wrap tab. ' + e.message);
-  }
+// A step is done when it is checked or marked X (not applicable)
+function stepDone(v) {
+  const s = String(v == null ? '' : v).toLowerCase().trim();
+  return s === 'true' || s === 'yes' || s === 'x';
 }
+function parseSheetDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  const d = new Date(s);
+  return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function daysSince(date) {
+  const t = chicagoWall(new Date());
+  t.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((t - date) / 86400000));
+}
+function ageClass(days) { return days <= 14 ? 'ok' : days <= 30 ? 'warn' : 'late'; }
 
-// ── CLOSE OUT ──
-const CLOSEOUT_COLS = ['Invoices Closed','Phy. Wall Archive','Scanned into Houzz','Close Out Email','Houzz Archive','Harvest Archive'];
-
-async function loadCloseOut() {
+async function loadWrapClose() {
   try {
-    const rows = await fetchSheet('CloseOut');
+    const rows = await fetchSheet('WrapCloseOut');
+    const all = WRAP_COLS.concat(CLOSE_COLS);
 
-    // Filter out fully completed rows (all 6 boxes TRUE)
-    const active = rows.filter(r => {
-      if (!r['Project']) return false;
-      return CLOSEOUT_COLS.some(col => String(r[col]||'').toLowerCase() !== 'true');
-    });
+    // Projects drop off once every step is checked or X
+    const active = rows
+      .filter(r => (r['Project'] || '').trim() && all.some(c => !stepDone(r[c])))
+      .map(r => {
+        const added = parseSheetDate(r['Date Added']);
+        return { r, added, days: added ? daysSince(added) : null };
+      })
+      .sort((a, b) => (b.days == null ? -1 : b.days) - (a.days == null ? -1 : a.days)); // longest open first
 
-    document.getElementById('closeout-rows').innerHTML = active.length
-      ? active.map(r => {
-          const dateAdded = r['Date Added'] ? `<span style="font-size:0.75rem;color:var(--stone);font-family:'Cormorant Garamond',serif;font-style:italic;">${esc(r['Date Added'])}</span>` : '<span style="color:var(--linen2);font-size:0.75rem;">—</span>';
-          const dateClosed = r['Date Closed'] ? `<span style="font-size:0.75rem;color:var(--sage);font-family:'Cormorant Garamond',serif;font-style:italic;">${esc(r['Date Closed'])}</span>` : '<span style="color:var(--linen2);font-size:0.75rem;">—</span>';
-
-          const checked = CLOSEOUT_COLS.filter(col => String(r[col]||'').toLowerCase() === 'true').length;
-          const total = CLOSEOUT_COLS.length;
-          const pct = Math.round((checked / total) * 100);
-
-          // Progress bar color
-          const barColor = pct === 100 ? '#3A9E78' : pct >= 50 ? '#B8823A' : '#B4645A';
-
-          const checkboxCells = CLOSEOUT_COLS.map(col => {
-            const done = String(r[col]||'').toLowerCase() === 'true';
-            return `<td class="ctr"><div class="cb ${done ? 'done' : ''}"></div></td>`;
-          }).join('');
-
-          const progressHtml = `
-            <td class="ctr">
-              <div style="display:flex;align-items:center;gap:8px;min-width:80px;">
-                <div style="flex:1;height:6px;background:var(--linen2);border-radius:3px;overflow:hidden;">
-                  <div style="height:100%;width:${pct}%;background:${barColor};border-radius:3px;transition:width 0.3s;"></div>
-                </div>
-                <span style="font-size:0.7rem;font-weight:700;color:var(--stone);min-width:28px;">${pct}%</span>
-              </div>
-            </td>`;
-
+    document.getElementById('wrapclose-rows').innerHTML = active.length
+      ? active.map(({ r, added, days }) => {
+          const wrapDone = WRAP_COLS.every(c => stepDone(r[c]));
+          const done = all.filter(c => stepDone(r[c])).length;
+          const pct = Math.round((done / all.length) * 100);
+          const barColor = pct >= 70 ? '#3A9E78' : pct >= 40 ? '#B8823A' : '#B4645A';
+          const addedTxt = added ? 'Added ' + added.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+          const stage = wrapDone ? '<span class="phase-badge close">Close Out</span>' : '<span class="phase-badge wrap">Wrap</span>';
+          const daysHtml = days == null
+            ? '<span style="color:var(--linen2);font-size:0.75rem;">—</span>'
+            : `<span class="age-pill ${ageClass(days)}">${days}</span>`;
+          const wrapCells = WRAP_COLS.map((c, i) => `<td class="ctr${i === 0 ? ' wc-div' : ''}">${cbHtml(r[c])}</td>`).join('');
+          const closeCells = CLOSE_COLS.map((c, i) => `<td class="ctr${i === 0 ? ' wc-div' : ''}">${cbHtml(r[c])}</td>`).join('');
           return `<tr>
-            <td class="client-name">${esc(r['Project']||'')}</td>
-            <td class="ctr">${dateAdded}</td>
-            ${checkboxCells}
-            <td class="ctr">${dateClosed}</td>
-            ${progressHtml}
+            <td class="client-name">${esc(r['Project'] || '')}${addedTxt ? `<div class="wc-added">${esc(addedTxt)}</div>` : ''}</td>
+            <td class="ctr">${stage}</td>
+            <td class="ctr">${daysHtml}</td>
+            ${wrapCells}${closeCells}
+            <td class="ctr"><div style="display:flex;align-items:center;gap:8px;min-width:90px;">
+              <div style="flex:1;height:6px;background:var(--linen2);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${barColor};border-radius:3px;"></div></div>
+              <span style="font-size:0.7rem;font-weight:700;color:var(--stone);min-width:28px;">${pct}%</span>
+            </div></td>
           </tr>`;
         }).join('')
-      : `<tr><td colspan="10" class="empty-row">All projects closed out! 🎉</td></tr>`;
+      : '<tr><td colspan="14" class="empty-row">Everything is wrapped and closed out! 🎉</td></tr>';
 
-    show('closeout-load', 'closeout-body');
-  } catch(e) {
-    showError('closeout-load', 'Could not load Close Out tab. Make sure a CloseOut tab exists in your Google Sheet. ' + e.message);
+    show('wrapclose-load', 'wrapclose-body');
+  } catch (e) {
+    showError('wrapclose-load', 'Could not load the Wrap & Close Out tab. Make sure a WrapCloseOut tab exists in your Google Sheet. ' + e.message);
   }
 }
 

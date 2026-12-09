@@ -175,6 +175,13 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 .kudos-thanks { text-align: center; padding: 20px 0; }
 .kudos-thanks .big { font-size: 2.4rem; }
 .kudos-err { color: #b3402f; font-size: 0.82rem; margin-top: 10px; display: none; }
+.action-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: var(--warm-white); border: 1px solid var(--linen2); border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; }
+.action-bar-label { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 600; color: var(--charcoal); }
+.action-bar-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.action-btn { background: var(--gold-pale); border: 1px solid var(--gold); color: var(--charcoal); padding: 9px 16px; border-radius: 6px; font-family: 'Jost', sans-serif; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: all 0.15s; }
+.action-btn:hover { background: var(--gold); color: white; }
+.form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .form-row2 { grid-template-columns: 1fr; } }
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .kudos-wall { display: none; background: var(--gold-pale); border-bottom: 1px solid var(--linen2); padding: 0 24px; }
 .kudos-wall-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; cursor: pointer; user-select: none; }
@@ -296,6 +303,13 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 
 <!-- OPERATIONS -->
 <div id="panel-operations" class="panel">
+  <div class="action-bar">
+    <div class="action-bar-label">Need something?</div>
+    <div class="action-bar-btns">
+      <button class="action-btn" onclick="openTimeOff()">🌴 Time Off Request</button>
+      <button class="action-btn" onclick="openRequest()">📝 Submit a Request</button>
+    </div>
+  </div>
   <div id="ops-tab-load" class="loading-screen"><div class="spinner"></div><div class="loading-text">Loading…</div></div>
   <div id="ops-tab-body" style="display:none">
 
@@ -306,7 +320,7 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
         <div style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-style:italic;color:var(--charcoal);">Weekly Update</div>
       </div>
       <div id="ops-tab-grid-load" style="color:var(--stone-light);font-style:italic;font-size:0.84rem;">Loading…</div>
-      <div id="ops-tab-grid" style="display:none;grid-template-columns:1fr 1fr;gap:12px;"></div>
+      <div id="ops-tab-grid" style="display:none;grid-template-columns:1fr;gap:12px;"></div>
     </div>
 
     <!-- OPEN CLAIMS -->
@@ -413,7 +427,70 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
 
 </div><!-- /main -->
 
-<div class="kudos-overlay" id="kudos-overlay" onclick="if(event.target===this)closeKudos()">
+<!-- TIME OFF MODAL -->
+<div class="kudos-overlay" id="timeoff-overlay" onclick="if(event.target===this)closeForm('timeoff')">
+  <div class="kudos-modal" role="dialog" aria-modal="true">
+    <div id="timeoff-form">
+      <h2>Time Off Request 🌴</h2>
+      <label for="t-name">Your name</label>
+      <select id="t-name"><option value="">Choose your name…</option></select>
+      <div class="form-row2">
+        <div><label for="t-start">First day off</label><input type="date" id="t-start"></div>
+        <div><label for="t-end">Last day off</label><input type="date" id="t-end"></div>
+      </div>
+      <label for="t-len">Type</label>
+      <select id="t-len"><option>Full day(s)</option><option>Half day</option></select>
+      <label for="t-note">Notes (optional)</label>
+      <div style="font-size:0.8rem;color:var(--stone);font-style:italic;margin:-2px 0 8px;">If available, PTO will be used for time off.</div>
+      <textarea id="t-note" maxlength="1000" style="min-height:70px"></textarea>
+      <div class="hp-field" aria-hidden="true"><label for="t-web">Website</label><input id="t-web" tabindex="-1" autocomplete="off"></div>
+      <div class="kudos-err" id="t-err"></div>
+      <div class="kudos-actions">
+        <button onclick="closeForm('timeoff')">Cancel</button>
+        <button class="primary" id="t-submit" onclick="submitTimeOff()">Submit</button>
+      </div>
+    </div>
+    <div id="timeoff-thanks" class="kudos-thanks" style="display:none">
+      <div class="big">🌴</div><h2>Request sent!</h2>
+      <div class="kudos-actions"><button class="primary" onclick="closeForm('timeoff')">Close</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- GENERAL REQUEST MODAL -->
+<div class="kudos-overlay" id="request-overlay" onclick="if(event.target===this)closeForm('request')">
+  <div class="kudos-modal" role="dialog" aria-modal="true">
+    <div id="request-form">
+      <h2>Submit a Request 📝</h2>
+      <div class="sub">Office issues, supplies, claims, or anything else.</div>
+      <label for="r-type">What is this about?</label>
+      <select id="r-type">
+        <option value="">Choose one…</option>
+        <option>Office issue</option>
+        <option>Supplies / Office Needs</option>
+        <option>Claim</option>
+        <option>Other / question</option>
+      </select>
+      <label for="r-desc">Details</label>
+      <textarea id="r-desc" maxlength="2000"></textarea>
+      <label for="r-name">Your name</label>
+      <select id="r-name"><option value="">Choose your name…</option></select>
+      <div class="hp-field" aria-hidden="true"><label for="r-web">Website</label><input id="r-web" tabindex="-1" autocomplete="off"></div>
+      <div class="kudos-err" id="r-err"></div>
+      <div class="kudos-actions">
+        <button onclick="closeForm('request')">Cancel</button>
+        <button class="primary" id="r-submit" onclick="submitRequest()">Submit</button>
+      </div>
+    </div>
+    <div id="request-thanks" class="kudos-thanks" style="display:none">
+      <div class="big">✅</div><h2>Got it!</h2>
+      <div class="sub">Your request was sent to Ashley.</div>
+      <div class="kudos-actions"><button class="primary" onclick="closeForm('request')">Close</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="kudos-overlay" id="kudos-overlay"onclick="if(event.target===this)closeKudos()">
   <div class="kudos-modal" role="dialog" aria-modal="true">
     <div id="kudos-form">
       <h2>Send some Kudos 💛</h2>
@@ -566,10 +643,72 @@ async function loadKudosTeam() {
       '<option value="The whole team">The whole team</option>';
     sel.style.display = ''; txt.style.display = 'none';
     window._teamLoaded = true;
+    window._teamNames = names;
+    ['t-name', 'r-name'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '<option value="">Choose your name…</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    });
   } catch (e) {
     sel.style.display = 'none'; txt.style.display = '';
   }
 }
+// ── TIME OFF + REQUEST FORMS ──
+function openForm(kind, fields) {
+  fields.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById(kind + '-form').style.display = '';
+  document.getElementById(kind + '-thanks').style.display = 'none';
+  const err = document.getElementById(kind === 'timeoff' ? 't-err' : 'r-err'); err.style.display = 'none';
+  document.getElementById(kind === 'timeoff' ? 't-submit' : 'r-submit').disabled = false;
+  window._formOpenedAt = Date.now();
+  if (!window._teamLoaded) loadKudosTeam();
+  document.getElementById(kind + '-overlay').classList.add('open');
+}
+function closeForm(kind) { document.getElementById(kind + '-overlay').classList.remove('open'); }
+function openTimeOff() { openForm('timeoff', ['t-name','t-start','t-end','t-note','t-web']); document.getElementById('t-len').selectedIndex = 0; }
+function openRequest() { openForm('request', ['r-type','r-desc','r-name','r-web']); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeForm('timeoff'); closeForm('request'); } });
+
+async function sendForm(kind, payload, btnId, errId) {
+  const err = document.getElementById(errId);
+  const btn = document.getElementById(btnId);
+  let last = 0;
+  try { last = Number(localStorage.getItem('formLast_' + kind) || 0); } catch (e) {}
+  if (Date.now() - last < 15000) { err.textContent = 'Please wait a few seconds before sending another.'; err.style.display = 'block'; return; }
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    await fetch(API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(Object.assign({ kind, elapsed: Date.now() - (window._formOpenedAt || Date.now()) }, payload)) });
+    try { localStorage.setItem('formLast_' + kind, String(Date.now())); } catch (e) {}
+    document.getElementById(kind + '-form').style.display = 'none';
+    document.getElementById(kind + '-thanks').style.display = '';
+  } catch (e) {
+    err.textContent = 'Something went wrong. Please try again.'; err.style.display = 'block'; btn.disabled = false;
+  }
+  btn.textContent = 'Submit';
+}
+function submitTimeOff() {
+  const err = document.getElementById('t-err');
+  const name = document.getElementById('t-name').value.trim();
+  const start = document.getElementById('t-start').value;
+  const end = document.getElementById('t-end').value;
+  if (!name || !start || !end) { err.textContent = 'Please choose your name and both dates.'; err.style.display = 'block'; return; }
+  if (end < start) { err.textContent = 'The last day can’t be before the first day.'; err.style.display = 'block'; return; }
+  sendForm('timeoff', {
+    name, start, end,
+    length: document.getElementById('t-len').value,
+    note: document.getElementById('t-note').value.trim(),
+    website: document.getElementById('t-web').value
+  }, 't-submit', 't-err');
+}
+function submitRequest() {
+  const err = document.getElementById('r-err');
+  const type = document.getElementById('r-type').value;
+  const description = document.getElementById('r-desc').value.trim();
+  const name = document.getElementById('r-name').value.trim();
+  if (!type || !description || !name) { err.textContent = 'Please choose a type, add details, and choose your name.'; err.style.display = 'block'; return; }
+  sendForm('request', { type, description, name, website: document.getElementById('r-web').value }, 'r-submit', 'r-err');
+}
+
 function toggleKudosWall() {
   const w = document.getElementById('kudos-wall');
   w.classList.toggle('open');
@@ -767,8 +906,6 @@ function applyFilter() {
 // ── OPS CONFIG ──
 const OPS_SECTIONS = [
   { key: 'Ordering & Deliveries',   icon: '📦' },
-  { key: 'Intern & Support',        icon: '🤝' },
-  { key: 'Anything from the Team?',  icon: '💬' },
 ];
 const SOCIAL_SUBS = ['Published Content','Planned Content','Team Content','Newsletter'];
 

@@ -474,11 +474,13 @@ hr { border: none; border-top: 1px solid var(--linen2); margin: 20px 0; }
       <h2>Submit a Request 📝</h2>
       <div class="sub">Office issues, supplies, claims, or anything else.</div>
       <label for="r-type">What is this about?</label>
-      <select id="r-type">
+      <select id="r-type" onchange="applyRequestTemplate()">
         <option value="">Choose one…</option>
         <option>Office issue</option>
         <option>Supplies / Office Needs</option>
         <option>Claim</option>
+        <option>Open New Line</option>
+        <option>New Trade Relationship</option>
         <option>Other / question</option>
       </select>
       <label for="r-desc">Details</label>
@@ -691,7 +693,61 @@ function updateTimeOffFields() {
   document.getElementById('t-from-lbl').textContent =
     t === 'Leave early' ? 'Leaving at' : t === 'Arrive late' ? 'Arriving at' : 'Out from';
 }
-function openRequest() { openForm('request', ['r-type','r-desc','r-name','r-web']); }
+function openRequest() { openForm('request', ['r-type','r-desc','r-name','r-web']); window._reqTemplate = ''; }
+
+// Request types that pre-fill the details box and require certain fields
+const REQUEST_TEMPLATES = {
+  'Open New Line': {
+    labels: ['Line Name', 'Website', 'Other important details'],
+    required: ['Line Name', 'Website']
+  },
+  'New Trade Relationship': {
+    labels: ['Business Name', 'Contact Person', 'Phone Number', 'Email Address', 'Why we should add them'],
+    required: ['Business Name', 'Contact Person', 'Phone Number', 'Email Address', 'Why we should add them']
+  }
+};
+function templateText(type) {
+  const t = REQUEST_TEMPLATES[type];
+  return t ? t.labels.map(l => l + ': ').join('\n') : '';
+}
+// Fills the details box when a template type is chosen, unless the person already typed something of their own
+function applyRequestTemplate() {
+  const type = document.getElementById('r-type').value;
+  const box = document.getElementById('r-desc');
+  const current = box.value.trim();
+  const previous = (window._reqTemplate || '').trim();
+  if (current === '' || current === previous) {
+    box.value = templateText(type);
+    window._reqTemplate = box.value;
+  }
+}
+// Returns the text filled in for each label of a template
+function parseTemplate(type, text) {
+  const t = REQUEST_TEMPLATES[type];
+  const out = {};
+  let current = null;
+  t.labels.forEach(l => out[l] = '');
+  text.split('\n').forEach(line => {
+    const hit = t.labels.find(l => line.toLowerCase().startsWith(l.toLowerCase() + ':'));
+    if (hit) { current = hit; out[hit] = line.slice(hit.length + 1).trim(); }
+    else if (current) { out[current] += ' ' + line.trim(); }
+  });
+  Object.keys(out).forEach(k => out[k] = out[k].trim());
+  return out;
+}
+// Returns an error message, or '' if the request is complete
+function checkTemplate(type, text) {
+  const t = REQUEST_TEMPLATES[type];
+  if (!t) return '';
+  const vals = parseTemplate(type, text);
+  const missing = t.required.filter(l => !vals[l]);
+  if (missing.length) return 'Please fill in: ' + missing.join(', ') + '.';
+  if (type === 'New Trade Relationship') {
+    if (!/\S+@\S+\.\S+/.test(vals['Email Address'])) return 'Please enter a valid email address for the contact.';
+    if ((vals['Phone Number'].match(/\d/g) || []).length < 7) return 'Please enter a valid phone number for the contact.';
+  }
+  return '';
+}
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeForm('timeoff'); closeForm('request'); } });
 
 async function sendForm(kind, payload, btnId, errId) {
@@ -738,6 +794,8 @@ function submitRequest() {
   const description = document.getElementById('r-desc').value.trim();
   const name = document.getElementById('r-name').value.trim();
   if (!type || !description || !name) { err.textContent = 'Please choose a type, add details, and choose your name.'; err.style.display = 'block'; return; }
+  const tplErr = checkTemplate(type, description);
+  if (tplErr) { err.textContent = tplErr; err.style.display = 'block'; return; }
   sendForm('request', { type, description, name, website: document.getElementById('r-web').value }, 'r-submit', 'r-err');
 }
 
